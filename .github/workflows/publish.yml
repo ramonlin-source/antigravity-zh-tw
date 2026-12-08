@@ -1,0 +1,76 @@
+name: Publish tested preview
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful Test and package plugin run ID
+        required: true
+        type: string
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TEST_RUN_ID: ${{ inputs.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify successful build and checkout its exact source
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          run_id=os.environ['TEST_RUN_ID']
+          if not re.fullmatch(r'[0-9]+',run_id): raise SystemExit('Invalid run ID')
+          data=json.loads(subprocess.check_output(['gh','api',f'repos/{os.environ["GH_REPO"]}/actions/runs/{run_id}']))
+          if data['conclusion']!='success' or data['event'] not in ['push','workflow_dispatch'] or data['head_branch']!='main' or data['path']!='.github/workflows/build.yml':
+            raise SystemExit('Only successful main-branch build.yml runs can be published')
+          sha=data['head_sha']
+          subprocess.run(['git','fetch','origin',sha],check=True)
+          subprocess.run(['git','checkout','--detach',sha],check=True)
+          PY
+      - name: Download tested Windows package
+        run: gh run download "$TEST_RUN_ID" --name Antigravity-Zh-Plugin-win-x64 --dir package
+      - name: Prepare release files and verify packaged hashes
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json,re,shutil,subprocess,zipfile,os
+          stage=Path('package');manifest=json.loads((stage/'manifest.json').read_text(encoding='utf-8-sig'));version=manifest['version']
+          if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+',version):raise SystemExit('Invalid version')
+          plugin=stage/'antigravity-zh-updater'
+          for entry in manifest['files']:
+            target=(plugin/entry['path']).resolve()
+            if not target.is_relative_to(plugin.resolve()):raise SystemExit('Invalid manifest path')
+            if hashlib.sha256(target.read_bytes()).hexdigest()!=entry['sha256']:raise SystemExit('Package checksum mismatch')
+          out=Path('release-files');out.mkdir()
+          binary=out/f'Antigravity-Zh-Plugin-{version}-win-x64.zip'
+          with zipfile.ZipFile(binary,'w',zipfile.ZIP_DEFLATED,6) as z:
+            for f in sorted(stage.rglob('*')):
+              if f.is_file():z.write(f,f'Antigravity-Zh-Plugin-{version}/'+f.relative_to(stage).as_posix())
+          with zipfile.ZipFile(binary) as z:
+            if z.testzip():raise SystemExit('ZIP verification failed')
+          source=out/f'Antigravity-Zh-Plugin-{version}-source.zip'
+          subprocess.run(['git','archive','--format=zip',f'--prefix=antigravity-zh-tw-{version}/','-o',str(source),'HEAD'],check=True)
+          guide=out/f'Antigravity-Zh-Plugin-{version}-Guide.html';shutil.copy2(stage/'使用教學.html',guide)
+          (out/f'Antigravity-Zh-Plugin-{version}-SHA256SUMS.txt').write_text(''.join(hashlib.sha256(f.read_bytes()).hexdigest()+'  '+f.name+'\n' for f in [binary,source,guide]))
+          with open(os.environ['GITHUB_ENV'],'a') as env:env.write(f'RELEASE_VERSION={version}\n')
+          PY
+      - name: Publish preview with installer, source, guide and checksums
+        shell: bash
+        run: |
+          tag="v$RELEASE_VERSION"
+          notes="docs/Release-$tag.md"
+          test -f "$notes"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            draft=$(gh release view "$tag" --json isDraft --jq .isDraft)
+            test "$draft" = true || { echo 'Published releases are immutable in this workflow'; exit 1; }
+          else
+            gh release create "$tag" --target "$(git rev-parse HEAD)" --draft --prerelease --title "$tag｜Antigravity 繁體中文控制台・公開測試版" --notes-file "$notes"
+          fi
+          gh release upload "$tag" release-files/* --clobber
+          gh release edit "$tag" --target "$(git rev-parse HEAD)" --title "$tag｜Antigravity 繁體中文控制台・公開測試版" --notes-file "$notes" --draft=false --prerelease
