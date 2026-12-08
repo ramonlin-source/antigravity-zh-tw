@@ -23,7 +23,14 @@ Copy-Item (Join-Path $root 'CHANGELOG.md') $stage
 $cache=$env:NUGET_PACKAGES
 if(!$cache){$line=(dotnet nuget locals global-packages --list | Select-Object -First 1);$cache=$line.Substring($line.IndexOf(':')+1).Trim()}
 foreach($name in @('microsoft.netcore.app.runtime.win-x64','microsoft.netcore.app.host.win-x64')){
- $version=Get-ChildItem (Join-Path $cache $name) -Directory | Sort-Object {[version]$_.Name} -Descending | Select-Object -First 1
+ $base=Join-Path $cache $name
+ # On Windows the apphost pack may come from the SDK instead of NuGet.
+ # The runtime LICENSE and THIRD-PARTY notices still accompany the .NET binary.
+ if(!(Test-Path -LiteralPath $base)){
+  if($name -eq 'microsoft.netcore.app.host.win-x64'){continue}
+  throw ('Missing required runtime licenses: '+$base)
+ }
+ $version=Get-ChildItem -LiteralPath $base -Directory | Sort-Object {[version]$_.Name} -Descending | Select-Object -First 1
  $dest=Join-Path $plugin ('licenses/'+$name);New-Item -ItemType Directory -Path $dest -Force | Out-Null
  Get-ChildItem $version.FullName -File | Where-Object {$_.Name -like 'LICENSE*' -or $_.Name -like 'THIRD-PARTY*'} | Copy-Item -Destination $dest -Force
 }
