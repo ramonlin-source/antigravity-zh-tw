@@ -6,6 +6,10 @@
 
 目前發布 **v0.2.2 公開測試版**，採 MIT 授權。
 
+**專案發起與維護：Ramon（[@ramonlin-source](https://github.com/ramonlin-source)）。**
+
+本專案由 Ramon 發起，透過 AI 工具協作開發。專案自有內容依 MIT 授權開源；使用、修改或再散布時，須依授權保留著作權與授權聲明。第三方程式、商標及品牌權利仍屬原權利人。
+
 ## 下載與安裝
 
 👉 **[前往下載頁：Windows x64 安裝包](https://github.com/ramonlin-source/antigravity-zh-tw/releases/tag/v0.2.2)**
