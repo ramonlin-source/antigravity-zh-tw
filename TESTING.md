@@ -25,6 +25,6 @@
 - 官方下一版本升級時序與相容性。
 - agy plugin validate --strict。
 
-尚未將原始碼推到公開倉庫，GitHub Actions 只是準備完成，不能宣稱雲端 CI 已實際執行。
+GitHub Actions 會在提交與 Pull Request 時執行；請以專案 Actions 頁面的實際結果為準。CI 通過不等同全部 Windows 宿主流程已實機驗證。
 
 執行指令見 CONTRIBUTING.md。對外發布前請記錄 Windows、Antigravity、插件版本與結果。
