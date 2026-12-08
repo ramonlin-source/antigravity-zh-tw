@@ -1,0 +1,57 @@
+name: Test and package plugin
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  core-tests:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet run --project tests/Tests.csproj
+      - shell: pwsh
+        run: ./tests/installer.ps1
+  plugin-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: plugin-ui/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: plugin-ui
+      - run: npx playwright install --with-deps chromium
+        working-directory: plugin-ui
+      - run: dotnet run --project tests/Tests.csproj
+        env:
+          AGZH_TEST_ARTIFACTS: tests/artifacts
+      - run: dotnet build src/PluginHost/PluginHost.csproj
+      - run: python3 tests/plugin-host.py
+      - run: node tests/plugin-ui.cjs
+  windows-package:
+    needs: [core-tests, plugin-tests]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - shell: pwsh
+        run: ./packaging/Make-PluginRelease.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Antigravity-Zh-Plugin-win-x64
+          path: artifacts/plugin-package/

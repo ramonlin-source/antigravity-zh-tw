@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "console": {
+      "command": "${PLUGIN_ROOT}/bin/AntigravityZhPlugin.exe",
+      "args": []
+    }
+  }
+}

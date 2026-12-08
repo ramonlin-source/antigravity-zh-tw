@@ -1,0 +1,13 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "antigravity-zh-updater",
+  "displayName": "繁體中文控制台",
+  "version": "0.2.2",
+  "description": "在 Antigravity 內管理繁體中文翻譯、備份與還原；背景服務在程式關閉後套用，不需開啟助手視窗。非官方插件。",
+  "license": "MIT",
+  "suggestedPrompts": [
+    "開啟繁體中文控制台",
+    "檢查我的中文化狀態",
+    "說明升級後如何自動恢復中文"
+  ]
+}

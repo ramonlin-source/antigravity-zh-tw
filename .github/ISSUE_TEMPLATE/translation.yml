@@ -1,0 +1,16 @@
+name: 翻譯補充
+description: 回報尚未翻譯或翻譯不自然的介面
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Antigravity 版本
+    validations:
+      required: true
+  - type: textarea
+    id: strings
+    attributes:
+      label: 英文原文與建議繁體中文
+      description: 附上介面位置；截圖請遮蔽個人對話與帳號。
+    validations:
+      required: true
