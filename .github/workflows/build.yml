@@ -55,3 +55,4 @@ jobs:
         with:
           name: Antigravity-Zh-Plugin-win-x64
           path: artifacts/plugin-package/
+          include-hidden-files: true
